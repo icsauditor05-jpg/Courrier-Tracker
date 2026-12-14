@@ -22,6 +22,13 @@ for gradle in ("android/app/build.gradle.kts", "android/app/build.gradle"):
     if os.path.exists(gradle):
         g = open(gradle, encoding="utf-8").read()
         g = re.sub(r"minSdk(Version)?\s*=?\s*flutter\.minSdkVersion", "minSdk = 24" if gradle.endswith("kts") else "minSdkVersion 24", g)
+        # the release lint check crashes on some tool combinations and is not needed for the APK
+        if "checkReleaseBuilds" not in g:
+            if gradle.endswith("kts"):
+                lint = "android {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }\n"
+            else:
+                lint = "android {\n    lint {\n        checkReleaseBuilds false\n        abortOnError false\n    }\n"
+            g = re.sub(r"android\s*\{\n", lint, g, count=1)
         open(gradle, "w", encoding="utf-8").write(g)
 
 # ---------------- Windows
