@@ -23,7 +23,30 @@ jobs:
           rm -rf lib && cp -r /tmp/lib_bak lib && cp /tmp/pubspec_bak pubspec.yaml
           python3 tools/patch_platforms.py
       - run: flutter pub get
-      - run: flutter build apk --release
+      - name: Let Gradle also download from Maven Central and Google
+        shell: bash
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/repos.gradle <<'EOF'
+          beforeSettings { settings ->
+            settings.pluginManagement.repositories {
+              google()
+              mavenCentral()
+              gradlePluginPortal()
+            }
+          }
+          allprojects {
+            buildscript {
+              repositories {
+                google()
+                mavenCentral()
+              }
+            }
+          }
+          EOF
+      - name: Build release APK (one retry)
+        shell: bash
+        run: flutter build apk --release || (sleep 20 && flutter build apk --release)
       - uses: actions/upload-artifact@v4
         with:
           name: CourierDesk-Android-apk
