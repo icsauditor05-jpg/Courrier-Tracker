@@ -30,6 +30,14 @@ abstract class DataSource extends ChangeNotifier {
   Future<String?> assignScan(int scanId, int courierId);
   Future<void> deleteScan(int scanId);
   Future<void> deleteAddress(int addressId);
+
+  /// Contact persons of a customer company. [c].id == 0 adds a new one.
+  Future<void> saveContact(int customerId, ContactPerson c);
+  Future<void> deleteContact(int customerId, int contactId);
+
+  /// Courier companies directory. [c].id == 0 adds a new one; returns the id.
+  Future<int> saveCarrier(Carrier c);
+  Future<void> deleteCarrier(int carrierId);
   Future<String> exportCsv();
   Future<void> setDefaultCourier(String name);
 

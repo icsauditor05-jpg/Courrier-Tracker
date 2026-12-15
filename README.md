@@ -32,3 +32,9 @@ The apps are built free in GitHub's cloud:
 - Data is stored on the PC in the app data folder (path shown in Settings). Back it up.
 - Export to Excel/CSV: Couriers screen -> download icon (PC) - saves to your Downloads folder.
 - Not built yet: printing an address slip (use *Copy address* instead).
+
+## v4 additions
+- Courier companies directory (contact person, phone, email, website, tracking URL; use `{no}` in the tracking URL to insert the tracking number).
+- Contact persons per customer company; pick them when filling the delivery contact.
+- Full-width responsive layout: grids and two-column pages on wide windows, single column on phones.
+- New dependency: url_launcher.

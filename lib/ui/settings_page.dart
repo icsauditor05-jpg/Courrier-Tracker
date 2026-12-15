@@ -52,14 +52,14 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     final ds = widget.ds;
     return CustomScrollView(slivers: [
-      const SliverAppBar.large(title: Text('Settings')),
+      const OneAppBar('Settings'),
       SliverPadding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         sliver: SliverList(
           delegate: SliverChildListDelegate([
             Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 820),
+                constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width >= 900 ? 1400 : 820),
                 child: ds is Hub ? _hub(context, ds) : _phone(context, ds as RemoteApi),
               ),
             ),
@@ -71,7 +71,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   // ------------------------------------------------------------------ PC
   Widget _hub(BuildContext context, Hub hub) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    final left = <Widget>[
       const SectionLabel('CONNECT THE ANDROID PHONE', icon: Icons.phone_android_rounded),
       OneCard(
         child: Column(children: [
@@ -117,6 +117,8 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ]),
       ),
+    ];
+    final right = <Widget>[
       const SectionLabel('GENERAL', icon: Icons.tune_rounded),
       OneCard(
         child: Column(children: [
@@ -150,7 +152,15 @@ class _SettingsPageState extends State<SettingsPage> {
       const SectionLabel('FIRMS (DETECTED FROM THE INVOICE GSTIN)', icon: Icons.apartment_rounded),
       _firms(context),
       const SizedBox(height: 40),
-    ]);
+    ];
+    return LayoutBuilder(builder: (context, box) {
+      if (box.maxWidth < 900) return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [...left, ...right]);
+      return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: left)),
+        const SizedBox(width: 16),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: right)),
+      ]);
+    });
   }
 
   Widget _firms(BuildContext context) => OneCard(

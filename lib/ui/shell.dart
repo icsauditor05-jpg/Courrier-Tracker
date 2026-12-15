@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/api.dart';
 import '../core/server.dart';
+import 'carriers_page.dart';
 import 'customers_page.dart';
 import 'home_page.dart';
 import 'scan_page.dart';
@@ -35,6 +36,7 @@ class _ShellState extends State<Shell> {
     const _Dest('couriers', 'Couriers', Icons.local_shipping_outlined, Icons.local_shipping_rounded),
     if (Platform.isAndroid) const _Dest('scan', 'Scan', Icons.qr_code_scanner_rounded, Icons.qr_code_scanner_rounded),
     const _Dest('customers', 'Customers', Icons.people_outline_rounded, Icons.people_alt_rounded),
+    const _Dest('carriers', 'Couriers Co.', Icons.support_agent_outlined, Icons.support_agent_rounded),
     const _Dest('settings', 'Settings', Icons.settings_outlined, Icons.settings_rounded),
   ];
 
@@ -44,6 +46,8 @@ class _ShellState extends State<Shell> {
         return ScanPage(ds: widget.ds);
       case 'customers':
         return CustomersPage(ds: widget.ds);
+      case 'carriers':
+        return CarriersPage(ds: widget.ds);
       case 'settings':
         return SettingsPage(ds: widget.ds, server: widget.server);
       default:
@@ -60,7 +64,7 @@ class _ShellState extends State<Shell> {
         bottom: false,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 860),
+            constraints: const BoxConstraints(maxWidth: 1800),
             child: _page(_dests[_i].id),
           ),
         ),
@@ -71,7 +75,7 @@ class _ShellState extends State<Shell> {
           child: Center(
             heightFactor: 1,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
+              constraints: const BoxConstraints(maxWidth: 640),
               child: Material(
                 color: OneUi.card(context),
                 elevation: dark ? 6 : 4,

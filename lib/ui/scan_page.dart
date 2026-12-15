@@ -67,7 +67,7 @@ class _ScanPageState extends State<ScanPage> {
       builder: (context, _) {
         final w = ds.snap.waiting;
         return CustomScrollView(slivers: [
-          const SliverAppBar.large(title: Text('Scan')),
+          const OneAppBar('Scan'),
           SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             sliver: SliverList(

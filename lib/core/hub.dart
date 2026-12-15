@@ -47,6 +47,7 @@ class Hub extends DataSource {
   int version = 1;
   final List<Courier> _couriers = [];
   final List<Customer> _customers = [];
+  final List<Carrier> _carriers = [];
   final List<ScanRec> _scans = [];
 
   // settings
@@ -83,6 +84,7 @@ class Hub extends DataSource {
       version: version,
       couriers: _couriers.reversed.toList(),
       customers: _customers,
+      carriers: _carriers,
       unassigned: _scans.where((s) => s.courierId == null).toList().reversed.toList(),
       waitingCourierId: waiting.isEmpty ? null : waiting.first.id,
       waitingCount: waiting.length,
@@ -108,6 +110,9 @@ class Hub extends DataSource {
         for (final e in (j['customers'] as List? ?? [])) {
           _customers.add(Customer.fromJson(Map<String, dynamic>.from(e)));
         }
+        for (final e in (j['carriers'] as List? ?? [])) {
+          _carriers.add(Carrier.fromJson(Map<String, dynamic>.from(e)));
+        }
         for (final e in (j['scans'] as List? ?? [])) {
           _scans.add(ScanRec.fromJson(Map<String, dynamic>.from(e)));
         }
@@ -126,6 +131,10 @@ class Hub extends DataSource {
     }
     if (token.isEmpty) {
       token = hex(8);
+      changed = true;
+    }
+    if (_carriers.isEmpty) {
+      _carriers.add(Carrier(id: _id(), name: defaultCourier)); // starter entry, fill in its contact details
       changed = true;
     }
     if (changed) await _write();
@@ -150,6 +159,7 @@ class Hub extends DataSource {
           'defaultCourier': defaultCourier,
           'couriers': _couriers.map((e) => e.toJson()).toList(),
           'customers': _customers.map((e) => e.toJson()).toList(),
+          'carriers': _carriers.map((e) => e.toJson()).toList(),
           'scans': _scans.map((e) => e.toJson()).toList(),
         });
         final tmp = File('${_file.path}.tmp');
@@ -348,6 +358,12 @@ class Hub extends DataSource {
     c.shipPhone = shipPhone;
     c.shipAddress = shipAddr;
     c.courierName = e.courierName.trim();
+    c.carrierId = e.carrierId;
+    if (e.carrierId != null) {
+      for (final k in _carriers) {
+        if (k.id == e.carrierId) c.courierName = k.name;
+      }
+    }
     c.notes = e.notes.trim();
     c.updatedAt = nowStamp();
 
@@ -520,6 +536,60 @@ class Hub extends DataSource {
     for (final c in _customers) {
       c.addresses.removeWhere((a) => a.id == addressId);
       if (c.lastAddressId == addressId) c.lastAddressId = null;
+    }
+    _changed();
+  }
+
+  @override
+  Future<void> saveContact(int customerId, ContactPerson c) async {
+    Customer? cu;
+    for (final x in _customers) {
+      if (x.id == customerId) cu = x;
+    }
+    if (cu == null || c.name.trim().isEmpty) return;
+    c.name = c.name.trim();
+    final i = c.id == 0 ? -1 : cu.contacts.indexWhere((e) => e.id == c.id);
+    if (i >= 0) {
+      cu.contacts[i] = c;
+    } else {
+      c.id = _id();
+      cu.contacts.add(c);
+    }
+    _changed();
+  }
+
+  @override
+  Future<void> deleteContact(int customerId, int contactId) async {
+    for (final x in _customers) {
+      if (x.id == customerId) x.contacts.removeWhere((e) => e.id == contactId);
+    }
+    _changed();
+  }
+
+  @override
+  Future<int> saveCarrier(Carrier c) async {
+    c.name = c.name.trim();
+    if (c.name.isEmpty) return c.id;
+    final i = c.id == 0 ? -1 : _carriers.indexWhere((e) => e.id == c.id);
+    if (i >= 0) {
+      _carriers[i] = c;
+      // keep the name shown on couriers already linked to it
+      for (final co in _couriers) {
+        if (co.carrierId == c.id) co.courierName = c.name;
+      }
+    } else {
+      c.id = _id();
+      _carriers.add(c);
+    }
+    _changed();
+    return c.id;
+  }
+
+  @override
+  Future<void> deleteCarrier(int carrierId) async {
+    _carriers.removeWhere((e) => e.id == carrierId);
+    for (final co in _couriers) {
+      if (co.carrierId == carrierId) co.carrierId = null; // keeps the courier name text
     }
     _changed();
   }

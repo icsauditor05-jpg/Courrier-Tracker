@@ -200,13 +200,9 @@ class _HomePageState extends State<HomePage> {
             label: const Text('New courier'),
           ),
           body: CustomScrollView(slivers: [
-            SliverAppBar.large(
-              title: const Text('Couriers'),
-              actions: [
-                if (ds.isHub) RoundIconButton(icon: Icons.download_rounded, tooltip: 'Export to Excel / CSV', onPressed: _export),
-                const SizedBox(width: 12),
-              ],
-            ),
+            OneAppBar('Couriers', actions: [
+              if (ds.isHub) RoundIconButton(icon: Icons.download_rounded, tooltip: 'Export to Excel / CSV', onPressed: _export),
+            ]),
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               sliver: SliverList(
@@ -303,11 +299,23 @@ class _HomePageState extends State<HomePage> {
                   if (items.isEmpty)
                     EmptyState(Icons.local_shipping_outlined, snap.couriers.isEmpty ? 'No couriers yet' : 'Nothing matches',
                         subtitle: snap.couriers.isEmpty ? 'Press "New courier" and choose an invoice PDF.' : 'Try another search or filter.'),
-                  for (final c in items) _tile(c),
-                  const SizedBox(height: 90),
                 ]),
               ),
             ),
+            // courier cards: as many columns as fit the window
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              sliver: SliverGrid(
+                gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 520,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  mainAxisExtent: 160 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.3),
+                ),
+                delegate: SliverChildBuilderDelegate((context, i) => _tile(items[i]), childCount: items.length),
+              ),
+            ),
+            const SliverToBoxAdapter(child: SizedBox(height: 96)),
           ]),
         );
       },
@@ -318,9 +326,10 @@ class _HomePageState extends State<HomePage> {
     final selected = widget.wide && _selected == c.id;
     return OneCard(
       onTap: () => _open(c.id),
+      margin: EdgeInsets.zero,
       color: selected ? OneUi.blue.withValues(alpha: .14) : null,
-      padding: const EdgeInsets.all(16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      padding: const EdgeInsets.all(14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
         Row(children: [
           Expanded(
             child: Text(c.customerName.isEmpty ? 'Courier #${c.id}' : c.customerName,

@@ -252,3 +252,38 @@ String money(double? v) {
   }
   return '₹ $ip${parts.length > 1 ? '.${parts[1]}' : ''}';
 }
+
+// ---------------------------------------------------------------------------- responsive helpers
+
+/// Page title bar. Big collapsing title on a phone held upright, compact bar everywhere else
+/// (PC, tablets, landscape) so the space goes to content instead of an empty header.
+class OneAppBar extends StatelessWidget {
+  final String title;
+  final List<Widget> actions;
+  const OneAppBar(this.title, {super.key, this.actions = const []});
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    final phoneUpright = size.width < 700 && size.height >= 650;
+    if (phoneUpright) return SliverAppBar.large(title: Text(title), actions: [...actions, const SizedBox(width: 8)]);
+    return SliverAppBar(pinned: true, toolbarHeight: 60, title: Text(title), actions: [...actions, const SizedBox(width: 8)]);
+  }
+}
+
+/// How many columns of cards fit: one on a phone, more on wide windows.
+int columnsFor(double width, {double minCard = 400, int max = 4}) => (width / minCard).floor().clamp(1, max);
+
+/// Lays cards of different heights out in [cols] columns (reading order goes down each column).
+Widget masonry(List<Widget> items, int cols, {double gap = 12}) {
+  if (cols <= 1 || items.length <= 1) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: items);
+  final columns = List.generate(cols, (_) => <Widget>[]);
+  for (var i = 0; i < items.length; i++) {
+    columns[i % cols].add(items[i]);
+  }
+  return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    for (var c = 0; c < cols; c++) ...[
+      if (c > 0) SizedBox(width: gap),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: columns[c])),
+    ],
+  ]);
+}

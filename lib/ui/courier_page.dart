@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../core/api.dart';
 import '../core/models.dart';
+import 'actions.dart';
+import 'forms.dart';
 import 'pdf_page.dart';
 import 'pick.dart';
 import 'theme.dart';
@@ -32,6 +34,7 @@ class _CourierPageState extends State<CourierPage> {
   final _addrLabel = TextEditingController();
 
   int? _companyId;
+  int? _carrierId;
   String _choice = 'same';
   bool _saveAddr = true;
   final Set<int> _removed = {};
@@ -57,6 +60,12 @@ class _CourierPageState extends State<CourierPage> {
   void _loadFrom(Courier c) {
     _companyId = c.companyId;
     _courierName.text = c.courierName;
+    _carrierId = c.carrierId;
+    if (_carrierId == null && c.courierName.isNotEmpty) {
+      for (final k in ds.snap.carriers) {
+        if (k.name.toLowerCase() == c.courierName.toLowerCase()) _carrierId = k.id;
+      }
+    }
     _notes.text = c.notes;
     _custName.text = c.customerName;
     _custGstin.text = c.customerGstin;
@@ -117,6 +126,7 @@ class _CourierPageState extends State<CourierPage> {
   CourierEdit _edit({bool wait = false}) => CourierEdit(
         courierId: widget.courierId,
         companyId: _companyId,
+        carrierId: _carrierId,
         courierName: _courierName.text,
         notes: _notes.text,
         customerName: _custName.text,
@@ -204,25 +214,44 @@ class _CourierPageState extends State<CourierPage> {
         final saved = cust?.addresses ?? const <SavedAddress>[];
         return Scaffold(
           appBar: widget.embedded ? null : AppBar(title: Text('Courier #${c.id}')),
-          body: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 820),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
-                children: [
-                  _headerCard(c),
-                  const SectionLabel('SENDING FIRM', icon: Icons.apartment_rounded),
-                  _firmCard(),
-                  const SectionLabel('INVOICES IN THIS PARCEL', icon: Icons.receipt_long_rounded),
-                  _invoicesCard(c),
-                  const SectionLabel('BILLED TO', icon: Icons.badge_rounded),
-                  _billedCard(),
-                  const SectionLabel('DELIVER TO', icon: Icons.location_on_rounded),
-                  _deliverCard(saved),
-                ],
-              ),
-            ),
-          ),
+          body: LayoutBuilder(builder: (context, box) {
+            // wide window: two columns of cards side by side, so the space is used; phone: one column
+            final two = box.maxWidth >= 880;
+            final left = <Widget>[
+              _headerCard(c),
+              const SectionLabel('SENDING FIRM', icon: Icons.apartment_rounded),
+              _firmCard(),
+              const SectionLabel('COURIER COMPANY', icon: Icons.local_shipping_rounded),
+              _carrierCard(c),
+              const SectionLabel('INVOICES IN THIS PARCEL', icon: Icons.receipt_long_rounded),
+              _invoicesCard(c),
+            ];
+            final right = <Widget>[
+              const SectionLabel('BILLED TO', icon: Icons.badge_rounded),
+              _billedCard(),
+              const SectionLabel('CONTACT PERSONS', icon: Icons.contacts_rounded),
+              _contactsCard(cust),
+              const SectionLabel('DELIVER TO', icon: Icons.location_on_rounded),
+              _deliverCard(saved),
+            ];
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+              children: [
+                Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: two ? 1700 : 820),
+                    child: two
+                        ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: left)),
+                            const SizedBox(width: 16),
+                            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: right)),
+                          ])
+                        : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [...left, ...right]),
+                  ),
+                ),
+              ],
+            );
+          }),
           // hide the Save bar while the keyboard is open so it does not eat the screen
           bottomNavigationBar: MediaQuery.of(context).viewInsets.bottom > 0
               ? null
@@ -233,7 +262,7 @@ class _CourierPageState extends State<CourierPage> {
               child: Center(
                 heightFactor: 1,
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 820),
+                  constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width >= 880 ? 1700 : 820),
                   child: Row(children: [
                     Expanded(
                       child: FilledButton.tonalIcon(
@@ -349,6 +378,107 @@ class _CourierPageState extends State<CourierPage> {
     );
   }
 
+  Widget _carrierCard(Courier c) {
+    final carriers = ds.snap.carriers;
+    final Carrier? cur = carriers.where((k) => k.id == _carrierId).firstOrNull;
+    Widget kv(IconData icon, String text, {VoidCallback? onTap, String? tip, IconData? action}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          child: Row(children: [
+            Icon(icon, size: 19, color: OneUi.muted(context)),
+            const SizedBox(width: 10),
+            Expanded(child: SelectableText(text)),
+            if (onTap != null) IconButton(tooltip: tip, visualDensity: VisualDensity.compact, icon: Icon(action ?? Icons.open_in_new_rounded), onPressed: onTap),
+          ]),
+        );
+    return OneCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final k in carriers)
+            ChoiceChip(
+              avatar: const Icon(Icons.local_shipping_rounded, size: 18),
+              label: _chipLabel(k.name),
+              selected: _carrierId == k.id,
+              onSelected: (_) => setState(() {
+                _carrierId = k.id;
+                _courierName.text = k.name;
+              }),
+            ),
+          ActionChip(
+            avatar: const Icon(Icons.add_rounded, size: 18),
+            label: const Text('Add'),
+            onPressed: () async {
+              final id = await showCarrierDialog(context, ds);
+              if (id != null && mounted) {
+                setState(() {
+                  _carrierId = id;
+                  for (final k in ds.snap.carriers) {
+                    if (k.id == id) _courierName.text = k.name;
+                  }
+                });
+              }
+            },
+          ),
+        ]),
+        if (cur != null) ...[
+          const SizedBox(height: 14),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: OneUi.soft(context), borderRadius: BorderRadius.circular(OneUi.radiusSmall)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (cur.contactName.isNotEmpty) kv(Icons.person_rounded, cur.contactName),
+              if (cur.phone.isNotEmpty) kv(Icons.call_rounded, cur.phone, onTap: () => callPhone(context, cur.phone), tip: 'Call / copy number', action: Icons.call_rounded),
+              if (cur.email.isNotEmpty) kv(Icons.email_rounded, cur.email, onTap: () => emailTo(context, cur.email), tip: 'Email', action: Icons.send_rounded),
+              if (cur.website.isNotEmpty) kv(Icons.language_rounded, cur.website, onTap: () => openWebsite(context, cur.website), tip: 'Open website'),
+              if (cur.contactName.isEmpty && cur.phone.isEmpty && cur.email.isEmpty && cur.website.isEmpty)
+                Text('No contact details saved yet. Press "Edit details".', style: TextStyle(color: OneUi.muted(context))),
+            ]),
+          ),
+          const SizedBox(height: 12),
+          Wrap(spacing: 10, runSpacing: 10, children: [
+            FilledButton.tonalIcon(
+              onPressed: () => openTracking(context, cur, c.trackingNo),
+              icon: const Icon(Icons.travel_explore_rounded),
+              label: Text(c.trackingNo.isEmpty ? 'Open tracking site' : 'Track this parcel'),
+            ),
+            OutlinedButton.icon(onPressed: () => showCarrierDialog(context, ds, carrier: cur), icon: const Icon(Icons.edit_rounded), label: const Text('Edit details')),
+          ]),
+        ] else
+          Padding(padding: const EdgeInsets.only(top: 12), child: Text('Choose the courier company used for this parcel, or add a new one.', style: TextStyle(color: OneUi.muted(context)))),
+      ]),
+    );
+  }
+
+  Widget _contactsCard(Customer? cust) {
+    return OneCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (cust == null)
+          Text('Save this courier once (with the customer name filled in) to add contact persons for the company.', style: TextStyle(color: OneUi.muted(context)))
+        else ...[
+          if (cust.contacts.isEmpty)
+            Padding(padding: const EdgeInsets.only(bottom: 12), child: Text('No contact person saved for ${cust.name}.', style: TextStyle(color: OneUi.muted(context)))),
+          for (final p in cust.contacts)
+            ContactRow(
+              c: p,
+              onCall: (x) => callPhone(context, x.phone),
+              onEmail: (x) => emailTo(context, x.email),
+              onEdit: () => showContactDialog(context, ds, cust.id, contact: p),
+              onDelete: () async {
+                if (await confirm(context, 'Remove ${p.name}?', 'This contact person will be deleted.', yes: 'Remove')) {
+                  await ds.deleteContact(cust.id, p.id);
+                }
+              },
+            ),
+          FilledButton.tonalIcon(
+            onPressed: () => showContactDialog(context, ds, cust.id),
+            icon: const Icon(Icons.person_add_alt_1_rounded),
+            label: const Text('Add contact person'),
+          ),
+        ],
+      ]),
+    );
+  }
+
   /// Chip text that can never be wider than the screen (long firm / address names on small phones).
   Widget _chipLabel(String s) => ConstrainedBox(
         constraints: BoxConstraints(maxWidth: (MediaQuery.of(context).size.width - 150).clamp(120.0, 520.0)),
@@ -368,7 +498,6 @@ class _CourierPageState extends State<CourierPage> {
             ),
         ]),
         const SizedBox(height: 16),
-        OneField('Courier company', _courierName, icon: Icons.local_shipping_outlined),
         OneField('Notes (optional)', _notes, icon: Icons.sticky_note_2_outlined),
       ]),
     );
@@ -494,16 +623,34 @@ class _CourierPageState extends State<CourierPage> {
         ]),
         const SizedBox(height: 16),
         if (_choice == 'same')
-          Text('The parcel goes to the billing address above.', style: TextStyle(color: OneUi.muted(context)))
-        else ...[
+          Padding(padding: const EdgeInsets.only(bottom: 12), child: Text('The parcel goes to the billing address above.', style: TextStyle(color: OneUi.muted(context))))
+        else
           OneField('Receiver / company name', _shipName, icon: Icons.apartment_rounded),
-          // side by side on wide screens, stacked on a narrow phone
-          LayoutBuilder(builder: (context, box) {
-            final contact = OneField('Contact person', _shipContact, icon: Icons.person_rounded);
-            final phone = OneField('Phone', _shipPhone, icon: Icons.call_rounded, keyboard: TextInputType.phone);
-            if (box.maxWidth < 420) return Column(children: [contact, phone]);
-            return Row(children: [Expanded(child: contact), const SizedBox(width: 12), Expanded(child: phone)]);
-          }),
+        // pick the person to contact from the company's saved contacts
+        if ((_matchCustomer()?.contacts ?? const <ContactPerson>[]).isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              Text('Contact:', style: TextStyle(fontWeight: FontWeight.w600, color: OneUi.muted(context))),
+              for (final p in _matchCustomer()!.contacts)
+                ActionChip(
+                  avatar: const Icon(Icons.person_rounded, size: 18),
+                  label: _chipLabel(p.name),
+                  onPressed: () => setState(() {
+                    _shipContact.text = p.name;
+                    _shipPhone.text = p.phone;
+                  }),
+                ),
+            ]),
+          ),
+        // side by side on wide screens, stacked on a narrow phone
+        LayoutBuilder(builder: (context, box) {
+          final contact = OneField('Contact person', _shipContact, icon: Icons.person_rounded);
+          final phone = OneField('Phone', _shipPhone, icon: Icons.call_rounded, keyboard: TextInputType.phone);
+          if (box.maxWidth < 420) return Column(children: [contact, phone]);
+          return Row(children: [Expanded(child: contact), const SizedBox(width: 12), Expanded(child: phone)]);
+        }),
+        if (_choice != 'same') ...[
           OneField('Delivery address', _shipAddr, icon: Icons.location_on_outlined, maxLines: 4),
           Container(
             padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),

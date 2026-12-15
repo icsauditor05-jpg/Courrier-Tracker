@@ -133,6 +133,17 @@ class HubServer {
       case 'deleteAddress':
         await hub.deleteAddress(a['id'] as int);
         return null;
+      case 'saveContact':
+        await hub.saveContact(a['customer'] as int, ContactPerson.fromJson(Map<String, dynamic>.from(a['c'])));
+        return null;
+      case 'deleteContact':
+        await hub.deleteContact(a['customer'] as int, a['id'] as int);
+        return null;
+      case 'saveCarrier':
+        return hub.saveCarrier(Carrier.fromJson(Map<String, dynamic>.from(a['c'])));
+      case 'deleteCarrier':
+        await hub.deleteCarrier(a['id'] as int);
+        return null;
       case 'exportCsv':
         return hub.exportCsv();
       case 'setDefaultCourier':

@@ -83,6 +83,7 @@ class Courier {
   int id;
   int? companyId;
   int? customerId;
+  int? carrierId;
   String customerName, customerGstin, billingAddress;
   String shipName, shipContact, shipPhone, shipAddress;
   int? shipAddressId;
@@ -95,6 +96,7 @@ class Courier {
     required this.id,
     this.companyId,
     this.customerId,
+    this.carrierId,
     this.customerName = '',
     this.customerGstin = '',
     this.billingAddress = '',
@@ -123,6 +125,7 @@ class Courier {
         id: _i(j['id'])!,
         companyId: _i(j['companyId']),
         customerId: _i(j['customerId']),
+        carrierId: _i(j['carrierId']),
         customerName: _s(j['customerName']),
         customerGstin: _s(j['customerGstin']),
         billingAddress: _s(j['billingAddress']),
@@ -145,6 +148,7 @@ class Courier {
         'id': id,
         'companyId': companyId,
         'customerId': customerId,
+        'carrierId': carrierId,
         'customerName': customerName,
         'customerGstin': customerGstin,
         'billingAddress': billingAddress,
@@ -198,13 +202,66 @@ class SavedAddress {
       };
 }
 
+/// A person to contact at a customer company.
+class ContactPerson {
+  int id; // 0 = not saved yet
+  String name, role, phone, email;
+  ContactPerson({this.id = 0, required this.name, this.role = '', this.phone = '', this.email = ''});
+  factory ContactPerson.fromJson(Map<String, dynamic> j) => ContactPerson(
+        id: _i(j['id']) ?? 0,
+        name: _s(j['name']),
+        role: _s(j['role']),
+        phone: _s(j['phone']),
+        email: _s(j['email']),
+      );
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'role': role, 'phone': phone, 'email': email};
+}
+
+/// A courier company (Shree Mahavir Express, ...) and how to reach it.
+class Carrier {
+  int id; // 0 = not saved yet
+  String name, contactName, phone, email, website, trackingUrl, notes;
+  Carrier({
+    this.id = 0,
+    required this.name,
+    this.contactName = '',
+    this.phone = '',
+    this.email = '',
+    this.website = '',
+    this.trackingUrl = '',
+    this.notes = '',
+  });
+  factory Carrier.fromJson(Map<String, dynamic> j) => Carrier(
+        id: _i(j['id']) ?? 0,
+        name: _s(j['name']),
+        contactName: _s(j['contactName']),
+        phone: _s(j['phone']),
+        email: _s(j['email']),
+        website: _s(j['website']),
+        trackingUrl: _s(j['trackingUrl']),
+        notes: _s(j['notes']),
+      );
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'contactName': contactName,
+        'phone': phone,
+        'email': email,
+        'website': website,
+        'trackingUrl': trackingUrl,
+        'notes': notes,
+      };
+}
+
 class Customer {
   int id;
   String name, gstin, billingAddress;
   int? lastAddressId;
   List<SavedAddress> addresses;
-  Customer({required this.id, required this.name, this.gstin = '', this.billingAddress = '', this.lastAddressId, List<SavedAddress>? addresses})
-      : addresses = addresses ?? [];
+  List<ContactPerson> contacts;
+  Customer({required this.id, required this.name, this.gstin = '', this.billingAddress = '', this.lastAddressId, List<SavedAddress>? addresses, List<ContactPerson>? contacts})
+      : addresses = addresses ?? [],
+        contacts = contacts ?? [];
   factory Customer.fromJson(Map<String, dynamic> j) => Customer(
         id: _i(j['id'])!,
         name: _s(j['name']),
@@ -212,6 +269,7 @@ class Customer {
         billingAddress: _s(j['billingAddress']),
         lastAddressId: _i(j['lastAddressId']),
         addresses: _l(j['addresses']).map((e) => SavedAddress.fromJson(Map<String, dynamic>.from(e))).toList(),
+        contacts: _l(j['contacts']).map((e) => ContactPerson.fromJson(Map<String, dynamic>.from(e))).toList(),
       );
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -220,6 +278,7 @@ class Customer {
         'billingAddress': billingAddress,
         'lastAddressId': lastAddressId,
         'addresses': addresses.map((e) => e.toJson()).toList(),
+        'contacts': contacts.map((e) => e.toJson()).toList(),
       };
 }
 
@@ -246,6 +305,7 @@ class Snapshot {
   final int version;
   final List<Courier> couriers; // newest first
   final List<Customer> customers;
+  final List<Carrier> carriers;
   final List<ScanRec> unassigned;
   final int? waitingCourierId;
   final int waitingCount;
@@ -255,6 +315,7 @@ class Snapshot {
     this.version = 0,
     this.couriers = const [],
     this.customers = const [],
+    this.carriers = const [],
     this.unassigned = const [],
     this.waitingCourierId,
     this.waitingCount = 0,
@@ -275,6 +336,7 @@ class Snapshot {
         version: _i(j['version']) ?? 0,
         couriers: _l(j['couriers']).map((e) => Courier.fromJson(Map<String, dynamic>.from(e))).toList(),
         customers: _l(j['customers']).map((e) => Customer.fromJson(Map<String, dynamic>.from(e))).toList(),
+        carriers: _l(j['carriers']).map((e) => Carrier.fromJson(Map<String, dynamic>.from(e))).toList(),
         unassigned: _l(j['unassigned']).map((e) => ScanRec.fromJson(Map<String, dynamic>.from(e))).toList(),
         waitingCourierId: _i(j['waitingCourierId']),
         waitingCount: _i(j['waitingCount']) ?? 0,
@@ -285,6 +347,7 @@ class Snapshot {
         'version': version,
         'couriers': couriers.map((e) => e.toJson()).toList(),
         'customers': customers.map((e) => e.toJson()).toList(),
+        'carriers': carriers.map((e) => e.toJson()).toList(),
         'unassigned': unassigned.map((e) => e.toJson()).toList(),
         'waitingCourierId': waitingCourierId,
         'waitingCount': waitingCount,
@@ -297,6 +360,7 @@ class Snapshot {
 class CourierEdit {
   int courierId;
   int? companyId;
+  int? carrierId;
   String courierName, notes;
   String customerName, customerGstin, billingAddress;
   String addrChoice; // 'same' | 'new' | '<saved address id>'
@@ -308,6 +372,7 @@ class CourierEdit {
   CourierEdit({
     required this.courierId,
     this.companyId,
+    this.carrierId,
     this.courierName = '',
     this.notes = '',
     this.customerName = '',
@@ -326,6 +391,7 @@ class CourierEdit {
   factory CourierEdit.fromJson(Map<String, dynamic> j) => CourierEdit(
         courierId: _i(j['courierId'])!,
         companyId: _i(j['companyId']),
+        carrierId: _i(j['carrierId']),
         courierName: _s(j['courierName']),
         notes: _s(j['notes']),
         customerName: _s(j['customerName']),
@@ -344,6 +410,7 @@ class CourierEdit {
   Map<String, dynamic> toJson() => {
         'courierId': courierId,
         'companyId': companyId,
+        'carrierId': carrierId,
         'courierName': courierName,
         'notes': notes,
         'customerName': customerName,

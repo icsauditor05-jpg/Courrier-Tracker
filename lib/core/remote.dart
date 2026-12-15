@@ -301,6 +301,18 @@ class RemoteApi extends DataSource {
   Future<void> deleteAddress(int addressId) => _write('deleteAddress', {'id': addressId}, (_) {});
 
   @override
+  Future<void> saveContact(int customerId, ContactPerson c) => _write('saveContact', {'customer': customerId, 'c': c.toJson()}, (_) {});
+
+  @override
+  Future<void> deleteContact(int customerId, int contactId) => _write('deleteContact', {'customer': customerId, 'id': contactId}, (_) {});
+
+  @override
+  Future<int> saveCarrier(Carrier c) => _write('saveCarrier', {'c': c.toJson()}, (r) => r as int);
+
+  @override
+  Future<void> deleteCarrier(int carrierId) => _write('deleteCarrier', {'id': carrierId}, (_) {});
+
+  @override
   Future<String> exportCsv() async => (await _rpc('exportCsv', {})) as String;
 
   @override
