@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/api.dart';
 import '../core/models.dart';
+import 'theme.dart';
 import 'widgets.dart';
 
 double _dialogWidth(BuildContext c) => math.max(240.0, math.min(520.0, MediaQuery.of(c).size.width - 96));
