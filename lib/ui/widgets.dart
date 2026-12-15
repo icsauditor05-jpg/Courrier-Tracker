@@ -21,11 +21,19 @@ class OneCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = OneUi.dark(context);
     return Padding(
       padding: margin,
       child: Material(
         color: color ?? OneUi.card(context),
-        borderRadius: BorderRadius.circular(OneUi.radius),
+        elevation: dark ? 0 : 1.5,
+        shadowColor: Colors.black.withValues(alpha: .12),
+        surfaceTintColor: Colors.transparent,
+        // a thin outline keeps white cards visible on the light grey page
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(OneUi.radius),
+          side: BorderSide(color: dark ? Colors.transparent : OneUi.border(context)),
+        ),
         clipBehavior: Clip.antiAlias,
         child: onTap == null ? Padding(padding: padding, child: child) : InkWell(onTap: onTap, child: Padding(padding: padding, child: child)),
       ),
@@ -60,8 +68,8 @@ class IconBubble extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: c.withValues(alpha: .14), shape: BoxShape.circle),
-      child: Icon(icon, color: c, size: size * .5),
+      decoration: BoxDecoration(color: c.withValues(alpha: .16), shape: BoxShape.circle),
+      child: Icon(icon, color: OneUi.tone(context, c), size: size * .5),
     );
   }
 }
@@ -105,13 +113,14 @@ class StatusChip extends StatelessWidget {
         icon = Icons.edit_note_rounded;
         color = OneUi.muted(context);
     }
+    final fg = OneUi.tone(context, color);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(color: color.withValues(alpha: .15), borderRadius: BorderRadius.circular(99)),
+      decoration: BoxDecoration(color: color.withValues(alpha: .18), borderRadius: BorderRadius.circular(99)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, size: 15, color: color),
+        Icon(icon, size: 15, color: fg),
         const SizedBox(width: 5),
-        Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: color)),
+        Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: fg))),
       ]),
     );
   }

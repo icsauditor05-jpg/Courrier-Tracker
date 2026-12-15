@@ -216,9 +216,9 @@ class _HomePageState extends State<HomePage> {
                       color: OneUi.red.withValues(alpha: .12),
                       padding: const EdgeInsets.all(14),
                       child: Row(children: [
-                        const Icon(Icons.wifi_off_rounded, color: OneUi.red),
+                        Icon(Icons.wifi_off_rounded, color: OneUi.tone(context, OneUi.red)),
                         const SizedBox(width: 12),
-                        Expanded(child: Text(ds.error!)),
+                        Expanded(child: Text(ds.error!, style: const TextStyle(fontWeight: FontWeight.w600))),
                       ]),
                     ),
                   if (waiting != null)
@@ -226,7 +226,7 @@ class _HomePageState extends State<HomePage> {
                       color: OneUi.orange.withValues(alpha: .14),
                       padding: const EdgeInsets.all(14),
                       child: Row(children: [
-                        const Icon(Icons.qr_code_scanner_rounded, color: OneUi.orange),
+                        Icon(Icons.qr_code_scanner_rounded, color: OneUi.tone(context, OneUi.orange)),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -240,31 +240,36 @@ class _HomePageState extends State<HomePage> {
                     ),
                   for (final s in snap.unassigned)
                     OneCard(
-                      padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
-                      child: Row(children: [
-                        const IconBubble(Icons.inbox_rounded, color: OneUi.orange, size: 40),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(s.trackingNo, style: const TextStyle(fontWeight: FontWeight.w800, fontFamily: 'Consolas')),
-                            Text('Scanned with no courier waiting', style: TextStyle(fontSize: 12, color: OneUi.muted(context))),
-                          ]),
-                        ),
-                        TextButton.icon(onPressed: () => _attach(s), icon: const Icon(Icons.link_rounded), label: const Text('Attach')),
-                        IconButton(tooltip: 'Discard', icon: const Icon(Icons.close_rounded), onPressed: () => ds.deleteScan(s.id)),
+                      padding: const EdgeInsets.fromLTRB(16, 12, 10, 6),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Row(children: [
+                          const IconBubble(Icons.inbox_rounded, color: OneUi.orange, size: 40),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(s.trackingNo, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontFamily: 'Consolas')),
+                              Text('Scanned with no courier waiting', style: TextStyle(fontSize: 12, color: OneUi.muted(context))),
+                            ]),
+                          ),
+                        ]),
+                        Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                          TextButton.icon(onPressed: () => ds.deleteScan(s.id), icon: const Icon(Icons.close_rounded), label: const Text('Discard')),
+                          TextButton.icon(onPressed: () => _attach(s), icon: const Icon(Icons.link_rounded), label: const Text('Attach')),
+                        ]),
                       ]),
                     ),
                   TextField(
                     controller: _search,
                     onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(
-                      hintText: 'Search customer, tracking, invoice, address',
+                      hintText: 'Search customer, tracking, invoice',
+                      fillColor: OneUi.card(context),
                       prefixIcon: const Icon(Icons.search_rounded),
                       suffixIcon: _search.text.isEmpty
                           ? null
                           : IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => _search.clear())),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(99), borderSide: BorderSide.none),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(99), borderSide: BorderSide.none),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(99), borderSide: BorderSide(color: OneUi.border(context))),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(99), borderSide: BorderSide(color: OneUi.border(context))),
                       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(99), borderSide: const BorderSide(color: OneUi.blue, width: 1.6)),
                     ),
                   ),
@@ -329,7 +334,7 @@ class _HomePageState extends State<HomePage> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
             decoration: BoxDecoration(color: firmColor(c.companyId).withValues(alpha: .16), borderRadius: BorderRadius.circular(99)),
-            child: Text(firmShort(c.companyId), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: firmColor(c.companyId))),
+            child: Text(firmShort(c.companyId), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: OneUi.tone(context, firmColor(c.companyId)))),
           ),
           const SizedBox(width: 8),
           Expanded(

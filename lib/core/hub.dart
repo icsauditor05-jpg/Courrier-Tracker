@@ -274,6 +274,7 @@ class Hub extends DataSource {
         total: d.total,
         pdfFile: stored,
         originalName: f.name,
+        rawText: d.rawText,
       ));
 
       final co = _companyFor(d.sellerGstin);

@@ -223,7 +223,10 @@ class _CourierPageState extends State<CourierPage> {
               ),
             ),
           ),
-          bottomNavigationBar: SafeArea(
+          // hide the Save bar while the keyboard is open so it does not eat the screen
+          bottomNavigationBar: MediaQuery.of(context).viewInsets.bottom > 0
+              ? null
+              : SafeArea(
             child: Container(
               color: OneUi.canvas(context),
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -245,7 +248,7 @@ class _CourierPageState extends State<CourierPage> {
                       child: FilledButton.icon(
                         onPressed: _busy ? null : () => _save(wait: true),
                         icon: const Icon(Icons.qr_code_scanner_rounded),
-                        label: const Text('Save & wait for scan'),
+                        label: Text(MediaQuery.of(context).size.width < 360 ? 'Save & scan' : 'Save & wait for scan', maxLines: 1, overflow: TextOverflow.ellipsis),
                       ),
                     ),
                   ]),
@@ -273,9 +276,10 @@ class _CourierPageState extends State<CourierPage> {
                   maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               const SizedBox(height: 4),
               Text('#${c.id} · ${c.createdAt.length >= 10 ? c.createdAt.substring(0, 10) : ''}', style: TextStyle(color: OneUi.muted(context))),
+              const SizedBox(height: 8),
+              StatusChip(c.status),
             ]),
           ),
-          StatusChip(c.status),
         ]),
         const SizedBox(height: 16),
         Container(
@@ -290,7 +294,11 @@ class _CourierPageState extends State<CourierPage> {
                 Text('Tracking number', style: TextStyle(fontSize: 12, color: OneUi.muted(context), fontWeight: FontWeight.w600)),
                 const SizedBox(height: 2),
                 hasTrack
-                    ? SelectableText(c.trackingNo, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: 1, fontFamily: 'Consolas'))
+                    ? FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: SelectableText(c.trackingNo, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: 1, fontFamily: 'Consolas')),
+                      )
                     : Text(c.status == 'awaiting_scan' ? 'Waiting for the phone to scan...' : 'Not scanned yet',
                         style: TextStyle(fontSize: 16, color: OneUi.muted(context))),
                 if (c.scannedAt.isNotEmpty) Text('Scanned ${c.scannedAt}', style: TextStyle(fontSize: 12, color: OneUi.muted(context))),
@@ -341,6 +349,12 @@ class _CourierPageState extends State<CourierPage> {
     );
   }
 
+  /// Chip text that can never be wider than the screen (long firm / address names on small phones).
+  Widget _chipLabel(String s) => ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: (MediaQuery.of(context).size.width - 150).clamp(120.0, 520.0)),
+        child: Text(s, maxLines: 1, overflow: TextOverflow.ellipsis),
+      );
+
   Widget _firmCard() {
     return OneCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -348,7 +362,7 @@ class _CourierPageState extends State<CourierPage> {
           for (final f in kCompanies)
             ChoiceChip(
               avatar: CircleAvatar(radius: 6, backgroundColor: firmColor(f.id)),
-              label: Text(f.name),
+              label: _chipLabel(f.name),
               selected: _companyId == f.id,
               onSelected: (_) => setState(() => _companyId = f.id),
             ),
@@ -376,18 +390,52 @@ class _CourierPageState extends State<CourierPage> {
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
               decoration: BoxDecoration(color: OneUi.soft(context), borderRadius: BorderRadius.circular(OneUi.radiusSmall)),
-              child: Row(children: [
-                const IconBubble(Icons.description_rounded, size: 40),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(i.invoiceNo.isEmpty ? 'Invoice (unreadable)' : i.invoiceNo,
-                        style: TextStyle(fontWeight: FontWeight.w700, decoration: _removed.contains(i.id) ? TextDecoration.lineThrough : null)),
-                    Text([_dmy(i.invoiceDate), i.description].where((e) => e.isNotEmpty).join(' · '),
-                        maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: OneUi.muted(context))),
+              // two rows so nothing is squeezed on a narrow phone: details on top, actions below
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Row(children: [
+                    const IconBubble(Icons.description_rounded, size: 40),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(i.invoiceNo.isEmpty ? 'Invoice (unreadable)' : i.invoiceNo,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontWeight: FontWeight.w700, decoration: _removed.contains(i.id) ? TextDecoration.lineThrough : null)),
+                        Text([_dmy(i.invoiceDate), i.description].where((e) => e.isNotEmpty).join(' · '),
+                            maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: OneUi.muted(context))),
+                      ]),
+                    ),
+                    if (i.total != null) ...[
+                      const SizedBox(width: 8),
+                      Text(money(i.total), style: const TextStyle(fontWeight: FontWeight.w800)),
+                    ],
                   ]),
                 ),
-                if (i.total != null) Text(money(i.total), style: const TextStyle(fontWeight: FontWeight.w700)),
+                Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                if (i.rawText.isNotEmpty)
+                  IconButton(
+                    tooltip: 'What the app read from this PDF',
+                    icon: const Icon(Icons.manage_search_rounded),
+                    onPressed: () => showDialog(
+                      context: context,
+                      builder: (d) => AlertDialog(
+                        title: const Text('Text the app read'),
+                        content: SizedBox(width: (MediaQuery.of(context).size.width - 96).clamp(200.0, 560.0), child: SingleChildScrollView(child: SelectableText(i.rawText, style: const TextStyle(fontFamily: 'Consolas', fontSize: 12)))),
+                        actions: [
+                          TextButton(
+                            onPressed: () {
+                              Clipboard.setData(ClipboardData(text: i.rawText));
+                              toast(context, 'Copied');
+                            },
+                            child: const Text('Copy all'),
+                          ),
+                          FilledButton(onPressed: () => Navigator.pop(d), child: const Text('Close')),
+                        ],
+                      ),
+                    ),
+                  ),
                 IconButton(
                   tooltip: 'View invoice',
                   icon: const Icon(Icons.visibility_rounded),
@@ -399,6 +447,7 @@ class _CourierPageState extends State<CourierPage> {
                   icon: Icon(_removed.contains(i.id) ? Icons.undo_rounded : Icons.close_rounded, color: OneUi.red),
                   onPressed: () => setState(() => _removed.contains(i.id) ? _removed.remove(i.id) : _removed.add(i.id)),
                 ),
+                ]),
               ]),
             ),
           ),
@@ -432,7 +481,7 @@ class _CourierPageState extends State<CourierPage> {
           for (final a in saved)
             ChoiceChip(
               avatar: const Icon(Icons.bookmark_rounded, size: 18),
-              label: Text(a.label),
+              label: _chipLabel(a.label),
               selected: _choice == '${a.id}',
               onSelected: (_) => _chooseAddress('${a.id}', saved),
             ),
@@ -448,11 +497,13 @@ class _CourierPageState extends State<CourierPage> {
           Text('The parcel goes to the billing address above.', style: TextStyle(color: OneUi.muted(context)))
         else ...[
           OneField('Receiver / company name', _shipName, icon: Icons.apartment_rounded),
-          Row(children: [
-            Expanded(child: OneField('Contact person', _shipContact, icon: Icons.person_rounded)),
-            const SizedBox(width: 12),
-            Expanded(child: OneField('Phone', _shipPhone, icon: Icons.call_rounded, keyboard: TextInputType.phone)),
-          ]),
+          // side by side on wide screens, stacked on a narrow phone
+          LayoutBuilder(builder: (context, box) {
+            final contact = OneField('Contact person', _shipContact, icon: Icons.person_rounded);
+            final phone = OneField('Phone', _shipPhone, icon: Icons.call_rounded, keyboard: TextInputType.phone);
+            if (box.maxWidth < 420) return Column(children: [contact, phone]);
+            return Row(children: [Expanded(child: contact), const SizedBox(width: 12), Expanded(child: phone)]);
+          }),
           OneField('Delivery address', _shipAddr, icon: Icons.location_on_outlined, maxLines: 4),
           Container(
             padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),

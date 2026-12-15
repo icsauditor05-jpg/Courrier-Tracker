@@ -8,9 +8,10 @@ import 'customers_page.dart';
 import 'home_page.dart';
 import 'scan_page.dart';
 import 'settings_page.dart';
+import 'theme.dart';
 
-/// Navigation frame. Wide screen (PC) = rail on the left; phone = rounded bottom bar.
-/// The pages inside are the same widgets on both.
+/// Navigation frame, identical on PC and phone: one column of floating cards with a rounded
+/// floating bar at the bottom. On a wide PC window the column is centred, not split in panels.
 class Shell extends StatefulWidget {
   final DataSource ds;
   final HubServer? server;
@@ -37,7 +38,7 @@ class _ShellState extends State<Shell> {
     const _Dest('settings', 'Settings', Icons.settings_outlined, Icons.settings_rounded),
   ];
 
-  Widget _page(String id, bool wide) {
+  Widget _page(String id) {
     switch (id) {
       case 'scan':
         return ScanPage(ds: widget.ds);
@@ -46,42 +47,54 @@ class _ShellState extends State<Shell> {
       case 'settings':
         return SettingsPage(ds: widget.ds, server: widget.server);
       default:
-        return HomePage(ds: widget.ds, wide: wide);
+        return HomePage(ds: widget.ds, wide: false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final wide = MediaQuery.of(context).size.width >= 900;
-    final page = SafeArea(bottom: false, child: _page(_dests[_i].id, wide));
-    if (wide) {
-      return Scaffold(
-        body: Row(children: [
-          NavigationRail(
-            selectedIndex: _i,
-            onDestinationSelected: (v) => setState(() => _i = v),
-            labelType: NavigationRailLabelType.all,
-            leading: const Padding(
-              padding: EdgeInsets.fromLTRB(0, 18, 0, 10),
-              child: Icon(Icons.local_shipping_rounded, size: 30, color: Color(0xFF3E91FF)),
-            ),
-            destinations: [
-              for (final d in _dests)
-                NavigationRailDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selected), label: Text(d.label)),
-            ],
-          ),
-          Expanded(child: page),
-        ]),
-      );
-    }
+    final dark = OneUi.dark(context);
+    final narrow = MediaQuery.of(context).size.width < 350;
     return Scaffold(
-      body: page,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _i,
-        onDestinationSelected: (v) => setState(() => _i = v),
-        destinations: [
-          for (final d in _dests) NavigationDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selected), label: d.label),
-        ],
+      body: SafeArea(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 860),
+            child: _page(_dests[_i].id),
+          ),
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Material(
+                color: OneUi.card(context),
+                elevation: dark ? 6 : 4,
+                shadowColor: Colors.black.withValues(alpha: .28),
+                surfaceTintColor: Colors.transparent,
+                shape: StadiumBorder(side: BorderSide(color: dark ? Colors.transparent : OneUi.border(context))),
+                clipBehavior: Clip.antiAlias,
+                child: NavigationBar(
+                  backgroundColor: Colors.transparent,
+                  elevation: 0,
+                  height: narrow ? 62 : 68,
+                  // very narrow phones: show only the selected label so nothing is squeezed
+                  labelBehavior: narrow ? NavigationDestinationLabelBehavior.onlyShowSelected : NavigationDestinationLabelBehavior.alwaysShow,
+                  selectedIndex: _i,
+                  onDestinationSelected: (v) => setState(() => _i = v),
+                  destinations: [
+                    for (final d in _dests) NavigationDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selected), label: d.label, tooltip: d.label),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

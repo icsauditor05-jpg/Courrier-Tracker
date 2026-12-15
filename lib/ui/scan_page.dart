@@ -77,7 +77,7 @@ class _ScanPageState extends State<ScanPage> {
                   padding: const EdgeInsets.all(14),
                   child: Row(children: [
                     Icon(ds.error != null ? Icons.wifi_off_rounded : (w != null ? Icons.hourglass_top_rounded : Icons.check_circle_rounded),
-                        color: ds.error != null ? OneUi.red : (w != null ? OneUi.orange : OneUi.green)),
+                        color: OneUi.tone(context, ds.error != null ? OneUi.red : (w != null ? OneUi.orange : OneUi.green))),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
@@ -92,21 +92,26 @@ class _ScanPageState extends State<ScanPage> {
                 ),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(32),
-                  child: AspectRatio(
-                    aspectRatio: 3 / 4,
+                  // tall on a big phone, but never more than about half of a short screen
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: (MediaQuery.of(context).size.width * 1.1).clamp(220.0, MediaQuery.of(context).size.height * 0.5),
                     child: Stack(fit: StackFit.expand, children: [
                       MobileScanner(controller: _cam, onDetect: _onDetect),
-                      // viewfinder corners
-                      Center(
-                        child: Container(
-                          width: 250,
-                          height: 170,
-                          decoration: BoxDecoration(
-                            border: Border.all(color: Colors.white.withValues(alpha: .9), width: 3),
-                            borderRadius: BorderRadius.circular(28),
+                      // viewfinder frame, sized relative to the camera view
+                      LayoutBuilder(builder: (context, box) {
+                        final w = box.maxWidth * 0.72;
+                        return Center(
+                          child: Container(
+                            width: w,
+                            height: (w * 0.62).clamp(90.0, box.maxHeight * 0.8),
+                            decoration: BoxDecoration(
+                              border: Border.all(color: Colors.white.withValues(alpha: .9), width: 3),
+                              borderRadius: BorderRadius.circular(28),
+                            ),
                           ),
-                        ),
-                      ),
+                        );
+                      }),
                       Positioned(
                         top: 14,
                         right: 14,
@@ -129,7 +134,7 @@ class _ScanPageState extends State<ScanPage> {
                   OneCard(
                     color: (_result!.ok ? OneUi.green : OneUi.red).withValues(alpha: .15),
                     child: Row(children: [
-                      Icon(_result!.ok ? Icons.check_circle_rounded : Icons.error_rounded, color: _result!.ok ? OneUi.green : OneUi.red, size: 30),
+                      Icon(_result!.ok ? Icons.check_circle_rounded : Icons.error_rounded, color: OneUi.tone(context, _result!.ok ? OneUi.green : OneUi.red), size: 30),
                       const SizedBox(width: 12),
                       Expanded(child: Text(_result!.message, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600))),
                     ]),

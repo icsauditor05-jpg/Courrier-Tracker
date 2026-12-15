@@ -103,7 +103,10 @@ class _PairPageState extends State<PairPage> {
           ),
           ClipRRect(
             borderRadius: BorderRadius.circular(32),
-            child: AspectRatio(aspectRatio: 1, child: MobileScanner(controller: _cam, onDetect: _onDetect)),
+            child: SizedBox(
+              height: (MediaQuery.of(context).size.width - 32).clamp(200.0, 380.0),
+              child: MobileScanner(controller: _cam, onDetect: _onDetect),
+            ),
           ),
           const SizedBox(height: 14),
           if (_msg != null)

@@ -27,10 +27,12 @@ class Invoice {
   int id;
   int courierId;
   String invoiceNo, invoiceDate, soNo, poNo, sellerGstin, buyerGstin, description, pdfFile, originalName;
+  String rawText; // text the app extracted, kept only for invoices it could not fully read
   double? subTotal, total;
   Invoice({
     required this.id,
     required this.courierId,
+    this.rawText = '',
     this.invoiceNo = '',
     this.invoiceDate = '',
     this.soNo = '',
@@ -55,6 +57,7 @@ class Invoice {
         description: _s(j['description']),
         pdfFile: _s(j['pdfFile']),
         originalName: _s(j['originalName']),
+        rawText: _s(j['rawText']),
         subTotal: _d(j['subTotal']),
         total: _d(j['total']),
       );
@@ -70,6 +73,7 @@ class Invoice {
         'description': description,
         'pdfFile': pdfFile,
         'originalName': originalName,
+        'rawText': rawText,
         'subTotal': subTotal,
         'total': total,
       };
